@@ -60,7 +60,7 @@ namespace LiteWall3D.Engine
                     string? exePath = Environment.ProcessPath;
                     if (!string.IsNullOrEmpty(exePath))
                     {
-                        key.SetValue("LiteWall3D", $""{exePath}"");
+                        key.SetValue("LiteWall3D", $"\"{exePath}\"");
                     }
                 }
                 else
