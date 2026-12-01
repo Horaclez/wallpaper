@@ -1,0 +1,50 @@
+name: Compilar LiteWall 3D
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Windows x64 (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Compilar versión ligera (requiere .NET 8 en Windows)
+        run: |
+          dotnet publish LiteWall3D.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish/ligero
+
+      - name: Compilar versión portable todo-en-uno
+        run: |
+          dotnet publish LiteWall3D.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish/portable
+
+      - name: Preparar ejecutables
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "publish/ligero/LiteWall3D.exe" "dist/LiteWall3D-Ligero.exe"
+          Copy-Item "publish/portable/LiteWall3D.exe" "dist/LiteWall3D-Portable.exe"
+
+      - name: Subir Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteWall3D-Windows
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: LiteWall 3D (Build ${{ github.run_number }})
+          files: dist/*.exe
